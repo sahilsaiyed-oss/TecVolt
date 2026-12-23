@@ -74,7 +74,7 @@ async function continueToLogin(action){
   }
   window.location.href="/login";
 }
-async function addCourseToCart(productId){
+async function addProductToCart(productId){
   if(isStorePreview())return;
   try{
     await api("/api/cart/add",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:`product_id=${productId}&quantity=1`});
@@ -86,7 +86,7 @@ async function addCourseToCart(productId){
     }else alert(error.message);
   }
 }
-function buyCourse(productId){if(!isStorePreview())window.location.href="/buy/"+productId}
+function buyProduct(productId){if(!isStorePreview())window.location.href="/buy/"+productId}
 async function loadCart(){
   const container=document.getElementById("cart-items");if(!container)return;
   try{
@@ -354,8 +354,8 @@ document.addEventListener("DOMContentLoaded",()=>{
   const search=document.getElementById("admin-order-search");const filter=document.getElementById("admin-status-filter");
   async function loadAdminOrders(){const s=search?search.value:"";const f=filter?filter.value:"";try{const rows=await api(`/api/admin/orders?search=${encodeURIComponent(s)}&status_filter=${encodeURIComponent(f)}`);const body=document.getElementById("admin-order-body");if(body)body.innerHTML=rows.map(o=>`<tr><td><strong>${o.order_number}</strong></td><td>${o.customer}</td><td>Rs. ${o.total}</td><td><span class="badge">${o.payment_status}</span></td><td><span class="badge">${o.status}</span></td><td><a class="button secondary small" href="/admin/orders/${o.id}">View</a></td></tr>`).join("")||'<tr><td colspan="6" class="empty-state">No orders found.</td></tr>'}catch(error){console.error(error)}}
   if(search){search.addEventListener("input",loadAdminOrders)}if(filter){filter.addEventListener("change",loadAdminOrders)}
-  const courseForm=document.getElementById("course-create-form");
-  if(courseForm)courseForm.addEventListener("submit",async event=>{event.preventDefault();try{const form=productFormData(courseForm);await api("/api/admin/courses",{method:"POST",body:form});document.getElementById("course-create-message").textContent="Course or product created";setTimeout(()=>location.reload(),700)}catch(error){document.getElementById("course-create-message").textContent=error.message}});
+  const productCreateForm=document.getElementById("product-create-form");
+  if(productCreateForm)productCreateForm.addEventListener("submit",async event=>{event.preventDefault();try{const form=productFormData(productCreateForm);await api("/api/admin/products",{method:"POST",body:form});document.getElementById("product-create-message").textContent="Product created";setTimeout(()=>location.reload(),700)}catch(error){document.getElementById("product-create-message").textContent=error.message}});
   document.querySelectorAll('input[type="file"][name="thumbnail"]').forEach(input=>{
     input.addEventListener("change",()=>{
       const preview=input.parentElement.querySelector(".image-preview");
@@ -366,23 +366,11 @@ document.addEventListener("DOMContentLoaded",()=>{
       preview.src=preview.dataset.previewUrl;
     });
   });
-  document.querySelectorAll(".course-edit-form").forEach(form=>{
+  document.querySelectorAll(".product-edit-form").forEach(form=>{
     form.addEventListener("submit",async event=>{
       event.preventDefault();
       const productId=form.dataset.productId;
-      try{await api(`/api/admin/courses/${productId}/update`,{method:"POST",body:productFormData(form)});location.reload()}catch(error){alert(error.message)}
-    });
-  });
-  document.querySelectorAll(".module-form").forEach(form=>{
-    form.addEventListener("submit",async event=>{
-      event.preventDefault();
-      try{await api(`/api/admin/courses/${form.dataset.productId}/modules`,{method:"POST",body:new FormData(form)});location.reload()}catch(error){alert(error.message)}
-    });
-  });
-  document.querySelectorAll(".lesson-form").forEach(form=>{
-    form.addEventListener("submit",async event=>{
-      event.preventDefault();
-      try{await api(`/api/admin/modules/${form.dataset.moduleId}/lessons`,{method:"POST",body:new FormData(form)});location.reload()}catch(error){alert(error.message)}
+      try{await api(`/api/admin/products/${productId}/update`,{method:"POST",body:productFormData(form)});location.reload()}catch(error){alert(error.message)}
     });
   });
   const contactForm=document.getElementById("contact-form");
@@ -425,6 +413,5 @@ async function advanceShipment(shipmentId){
 }
 async function rejectOrder(orderId){const reason=prompt("Rejection reason","Rejected by administrator");if(reason===null)return;const message=document.getElementById("admin-action-message");try{await api(`/api/admin/orders/${orderId}/reject?reason=${encodeURIComponent(reason)}`,{method:"POST"});message.textContent="Order rejected";setTimeout(()=>location.reload(),700)}catch(error){message.textContent=error.message}}
 async function updateOrderStatus(orderId){const status=document.getElementById("status-update").value;const message=document.getElementById("admin-action-message");try{await api(`/api/admin/orders/${orderId}/status?status_value=${encodeURIComponent(status)}`,{method:"POST"});message.textContent="Status updated";setTimeout(()=>location.reload(),700)}catch(error){message.textContent=error.message}}
-async function toggleCourse(productId){try{await api(`/api/admin/courses/${productId}/toggle`,{method:"POST"});location.reload()}catch(error){alert(error.message)}}
-async function deleteCourse(productId){if(!confirm("Delete or safely deactivate this course?"))return;try{const result=await api(`/api/admin/courses/${productId}/delete`,{method:"POST"});alert(result.message);location.reload()}catch(error){alert(error.message)}}
-async function deleteModule(moduleId){if(!confirm("Delete this module and its lessons?"))return;try{await api(`/api/admin/modules/${moduleId}/delete`,{method:"POST"});location.reload()}catch(error){alert(error.message)}}
+async function toggleProduct(productId){try{await api(`/api/admin/products/${productId}/toggle`,{method:"POST"});location.reload()}catch(error){alert(error.message)}}
+async function deleteProduct(productId){if(!confirm("Delete or safely deactivate this product?"))return;try{const result=await api(`/api/admin/products/${productId}/delete`,{method:"POST"});alert(result.message);location.reload()}catch(error){alert(error.message)}}

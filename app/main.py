@@ -12,7 +12,6 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from email.message import EmailMessage
 
-from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile, File
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -23,8 +22,8 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.database import Base, SessionLocal, engine, get_db
 from app.models import (
-    Admin, CartItem, Customer, Enrollment, OtpCode, Order, OrderItem,
-    Payment, PaymentAttempt, ContactSubmission, CourseModule, CourseLesson,
+    Admin, CartItem, Customer, OtpCode, Order, OrderItem,
+    Payment, PaymentAttempt, ContactSubmission,
     Product, Shipment, TrackingEvent, User,
 )
 from app.services import (
@@ -32,8 +31,6 @@ from app.services import (
     hash_password, verify_password,
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(PROJECT_ROOT / ".env")
 logger = logging.getLogger("techvolt.otp")
 
 app = FastAPI(title="TechVolt", version="2.0.0")
@@ -41,33 +38,6 @@ app.add_middleware(SessionMiddleware, secret_key=os.getenv("SECRET_KEY", "techvo
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
-
-COURSES = [
-    {
-        "name": "Wireless Headphones",
-        "slug": "wireless-headphones",
-        "description": "Immersive over-ear wireless headphones with balanced sound, long battery life, and comfortable all-day cushioning.",
-        "price": "2999.00", "category": "Audio",
-        "specifications": "Bluetooth 5.3|40 mm drivers|30-hour battery|Noise isolation|USB-C charging",
-        "sku": "TV-AUDIO-001", "image_url": "/static/images/product.svg",
-    },
-    {
-        "name": "Mechanical Keyboard",
-        "slug": "mechanical-keyboard",
-        "description": "A compact mechanical keyboard designed for responsive typing, customisable backlighting, and reliable gaming performance.",
-        "price": "4499.00", "category": "Accessories",
-        "specifications": "75% layout|Hot-swappable switches|RGB backlight|USB-C|Multi-device wireless",
-        "sku": "TV-KEY-001", "image_url": "/static/images/product.svg",
-    },
-    {
-        "name": "Smart Watch",
-        "slug": "smart-watch",
-        "description": "A feature-rich smart watch for daily fitness tracking, notifications, and practical health insights.",
-        "price": "3499.00", "category": "Wearables",
-        "specifications": "1.43-inch AMOLED|Heart-rate tracking|Sleep tracking|IP68|7-day battery",
-        "sku": "TV-WEAR-001", "image_url": "/static/images/product.svg",
-    },
-]
 
 SIMULATED_JOURNEY = [
     ("Pickup Scheduled", "The seller pickup has been arranged."),
@@ -234,9 +204,7 @@ def startup():
         additions = {
             "category": "VARCHAR(100) NOT NULL DEFAULT 'General'",
             "discount_price": "NUMERIC(10,2)",
-            "instructor": "VARCHAR(150) NOT NULL DEFAULT 'TechVolt'",
-            "language": "VARCHAR(50) NOT NULL DEFAULT 'English'",
-            "banner_url": "VARCHAR(255) NOT NULL DEFAULT '/static/images/course-placeholder.svg'",
+            "seller": "VARCHAR(150) NOT NULL DEFAULT 'TechVolt'",
             "sku": "VARCHAR(100)",
             "specifications": "TEXT NOT NULL DEFAULT ''",
             "weight": "NUMERIC(10,3)",
@@ -276,24 +244,9 @@ def startup():
                 )
     db = SessionLocal()
     try:
-        for course in COURSES:
-            product = db.query(Product).filter(Product.slug == course["slug"]).first()
-            if not product:
-                db.add(Product(
-                    name=course["name"], slug=course["slug"],
-                    description=course["description"], price=Decimal(course["price"]),
-                    stock=50, image_url=course["image_url"], level="New",
-                    duration="In stock", module_count=0,
-                    learning_outcomes="", prerequisites="", curriculum="",
-                    projects="", product_type="physical", is_active=1,
-                    category=course["category"], sku=course["sku"],
-                    specifications=course["specifications"], weight=Decimal("0.500"),
-                    length=Decimal("20"), breadth=Decimal("15"), height=Decimal("10"),
-                ))
-
         username = os.getenv("ADMIN_USERNAME", "admin")
-        password = os.getenv("ADMIN_PASSWORD", "admin123")
-        if not db.query(Admin).filter(Admin.username == username).first():
+        password = os.getenv("ADMIN_PASSWORD", "admin")
+        if not db.query(Admin).first():
             db.add(Admin(username=username, password_hash=hash_password(password)))
         db.commit()
     finally:
@@ -373,7 +326,7 @@ def require_admin(request: Request):
             raise HTTPException(
                 status_code=303,
                 detail="Admin login required",
-                headers={"Location": "/admin/login"},
+                headers={"Location": "/login"},
             )
         raise HTTPException(status_code=401, detail="Admin login required")
 
@@ -390,36 +343,13 @@ def sync_cart_session(request: Request, user_id: int, db: Session):
     }
 
 
-def enroll_paid_digital_items(order: Order, user: User, db: Session):
-    for item in order.items:
-        if item.product.product_type != "digital":
-            continue
-        enrollment = db.query(Enrollment).filter(
-            Enrollment.user_id == user.id,
-            Enrollment.product_id == item.product.id,
-        ).first()
-        if not enrollment:
-            db.add(Enrollment(
-                user_id=user.id,
-                product_id=item.product.id,
-                status="Enrolled",
-            ))
-
-
-def complete_order_payment(order: Order, user: User, status: str, db: Session):
-    order.payment.status = status
-    order.status = "Paid"
-    enroll_paid_digital_items(order, user, db)
-    db.query(CartItem).filter(CartItem.user_id == user.id).delete()
-
-
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, db: Session = Depends(get_db)):
     products = db.query(Product).filter(
         Product.product_type == "physical", Product.is_active == 1
     ).all()
     return templates.TemplateResponse("store/index.html", {
-        "request": request, "courses": products, "products": products,
+        "request": request, "products": products,
         "cart_count": sum(session_cart(request).values()),
         "user": db.query(User).filter(User.id == request.session.get("user_id")).first()
         if request.session.get("user_id") else None,
@@ -427,59 +357,39 @@ def home(request: Request, db: Session = Depends(get_db)):
 
 
 @app.get("/courses", response_class=HTMLResponse)
-def courses(request: Request, db: Session = Depends(get_db)):
+@app.get("/products", response_class=HTMLResponse)
+def products_page(request: Request, db: Session = Depends(get_db)):
     items = db.query(Product).filter(Product.product_type == "physical", Product.is_active == 1).all()
-    return templates.TemplateResponse("store/courses.html", {
-        "request": request, "courses": items,
+    return templates.TemplateResponse("store/products.html", {
+        "request": request, "products": items,
         "cart_count": sum(session_cart(request).values()),
     })
 
 
 @app.get("/course/{slug}", response_class=HTMLResponse)
-def course_detail(slug: str, request: Request, db: Session = Depends(get_db)):
-    course = db.query(Product).filter(
+@app.get("/product/{slug}", response_class=HTMLResponse)
+def product_detail(slug: str, request: Request, db: Session = Depends(get_db)):
+    product = db.query(Product).filter(
         Product.slug == slug, Product.is_active == 1,
         Product.product_type == "physical",
     ).first()
-    if not course:
+    if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     return templates.TemplateResponse("store/product.html", {
-        "request": request, "course": course,
+        "request": request, "product": product,
         "cart_count": sum(session_cart(request).values()),
     })
 
 
-@app.get("/products", response_class=HTMLResponse)
-def products_page(request: Request, db: Session = Depends(get_db)):
-    return courses(request, db)
-
-
-@app.get("/product/{slug}", response_class=HTMLResponse)
-def product_detail(slug: str, request: Request, db: Session = Depends(get_db)):
-    return course_detail(slug, request, db)
-
-
 @app.get("/api/products")
+@app.get("/api/courses")
 def products_api(db: Session = Depends(get_db)):
     return [
-        {
-            "id": p.id, "title": p.name, "slug": p.slug, "description": p.description,
-            "price": float(p.price), "level": p.level, "duration": p.duration,
-            "module_count": p.module_count, "image_url": p.image_url,
-            "product_type": p.product_type, "active": bool(p.is_active),
-        }
-        for p in db.query(Product).filter(
-            Product.is_active == 1, Product.product_type == "physical"
-        ).all()
-    ]
-
-
-@app.get("/api/courses")
-def courses_api(db: Session = Depends(get_db)):
-    return [
-        {"id": p.id, "title": p.name, "slug": p.slug, "price": float(p.price),
-         "level": p.level, "duration": p.duration, "module_count": p.module_count,
-         "description": p.description, "image_url": p.image_url}
+        {"id": p.id, "name": p.name, "title": p.name, "slug": p.slug,
+         "description": p.description,
+         "price": float(p.price), "category": p.category, "stock": p.stock,
+         "image_url": p.image_url, "product_type": p.product_type,
+         "active": bool(p.is_active)}
         for p in db.query(Product).filter(
             Product.product_type == "physical", Product.is_active == 1
         ).all()
@@ -619,7 +529,16 @@ def password_login(request: Request, email: str = Form(...), password: str = For
                    db: Session = Depends(get_db)):
     if request.session.get("store_preview"):
         raise HTTPException(status_code=403, detail="Account changes are disabled in Admin Store Preview")
-    email = email.strip().lower()
+    login_identifier = email.strip()
+    admin = db.query(Admin).filter(
+        Admin.username == login_identifier
+    ).first()
+    if admin and verify_password(password, admin.password_hash):
+        request.session.clear()
+        request.session["admin_id"] = admin.id
+        request.session["admin_username"] = admin.username
+        return {"message": "Logged in", "redirect": "/admin"}
+    email = login_identifier.lower()
     user = db.query(User).filter(User.email == email).first()
     if not user or not user.password_hash or not verify_password(password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
@@ -705,24 +624,11 @@ def logout(request: Request):
 @app.get("/account", response_class=HTMLResponse)
 def account(request: Request, db: Session = Depends(get_db),
             user: User = Depends(current_user)):
-    enrollments = db.query(Enrollment).filter(Enrollment.user_id == user.id).all()
     orders = db.query(Order).join(Customer).filter(Customer.email == user.email).order_by(Order.created_at.desc()).all()
     return templates.TemplateResponse("account/dashboard.html", {
-        "request": request, "user": user, "enrollments": enrollments,
+        "request": request, "user": user,
         "orders": orders, "cart_count": sum(session_cart(request).values()),
     })
-
-
-@app.get("/account/courses", response_class=HTMLResponse)
-def my_courses(request: Request, db: Session = Depends(get_db),
-               user: User = Depends(current_user)):
-    return RedirectResponse("/account/orders", status_code=302)
-
-
-@app.get("/account/courses/{product_id}", response_class=HTMLResponse)
-def learning_page(product_id: int, request: Request, db: Session = Depends(get_db),
-                  user: User = Depends(current_user)):
-    return RedirectResponse("/account/orders", status_code=302)
 
 
 @app.post("/api/cart/add")
@@ -1161,7 +1067,6 @@ def verify_razorpay_payment(
             db.rollback()
             raise HTTPException(status_code=409, detail="Stock changed before payment verification")
         product.stock -= item.quantity
-    enroll_paid_digital_items(order, user, db)
     buy_now = request.session.pop("buy_now", None)
     if not buy_now:
         db.query(CartItem).filter(CartItem.user_id == user.id).delete()
@@ -1262,9 +1167,7 @@ def my_orders(request: Request, db: Session = Depends(get_db),
 
 @app.get("/admin/login", response_class=HTMLResponse)
 def admin_login_page(request: Request):
-    if request.session.get("admin_id"):
-        return RedirectResponse("/admin", status_code=302)
-    return templates.TemplateResponse("admin/login.html", {"request": request})
+    return RedirectResponse("/login", status_code=302)
 
 
 @app.post("/admin/login")
@@ -1272,9 +1175,8 @@ def admin_login(request: Request, username: str = Form(...), password: str = For
                 db: Session = Depends(get_db)):
     admin = db.query(Admin).filter(Admin.username == username).first()
     if not admin or not verify_password(password, admin.password_hash):
-        return templates.TemplateResponse("admin/login.html", {
-            "request": request, "error": "Invalid username or password",
-        }, status_code=401)
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    request.session.clear()
     request.session["admin_id"] = admin.id
     request.session["admin_username"] = admin.username
     return RedirectResponse("/admin", status_code=302)
@@ -1285,7 +1187,7 @@ def admin_logout(request: Request):
     request.session.pop("admin_id", None)
     request.session.pop("admin_username", None)
     request.session.pop("store_preview", None)
-    return RedirectResponse("/admin/login", status_code=302)
+    return RedirectResponse("/login", status_code=302)
 
 
 @app.get("/store-preview")
@@ -1316,7 +1218,7 @@ def admin_dashboard(request: Request, db: Session = Depends(get_db),
         "request": request, "orders": orders,
         "admin_username": request.session.get("admin_username"),
         "total_orders": len(orders), "total_customers": customers,
-        "total_courses": products, "total_products": products, "revenue": revenue,
+        "total_products": products, "revenue": revenue,
         "pending_orders": pending, "approved_orders": approved,
         "rejected_orders": rejected, "shipped_orders": shipped,
         "delivered_orders": delivered,
@@ -1592,45 +1494,41 @@ def admin_orders(search: str = "", status_filter: str = "", payment_filter: str 
 
 
 @app.get("/admin/courses", response_class=HTMLResponse)
-def admin_courses(request: Request, db: Session = Depends(get_db),
-                  _: None = Depends(require_admin)):
+@app.get("/admin/products", response_class=HTMLResponse)
+def admin_products(request: Request, db: Session = Depends(get_db),
+                   _: None = Depends(require_admin)):
     products = db.query(Product).filter(
         Product.product_type == "physical"
     ).order_by(Product.id).all()
-    return templates.TemplateResponse("admin/courses.html", {
+    return templates.TemplateResponse("admin/products.html", {
         "request": request, "products": products,
         "admin_username": request.session.get("admin_username"),
     })
 
 
 @app.post("/api/admin/courses")
-def admin_create_course(name: str = Form(...), slug: str = Form(...),
-                        description: str = Form(...), price: Decimal = Form(...),
-                        level: str = Form("Beginner"), duration: str = Form("10 weeks"),
-                        product_type: str = Form("physical"), stock: int = Form(999),
-                        category: str = Form("General"),
-                        instructor: str = Form("TechVolt"),
-                        language: str = Form("English"),
-                        sku: str = Form(""), specifications: str = Form(""),
-                        weight: Decimal = Form(None), length: Decimal = Form(None),
-                        breadth: Decimal = Form(None), height: Decimal = Form(None),
-                        thumbnail: UploadFile = File(None),
-                        db: Session = Depends(get_db), _: None = Depends(require_admin)):
+@app.post("/api/admin/products")
+def admin_create_product(name: str = Form(...), slug: str = Form(...),
+                         description: str = Form(...), price: Decimal = Form(...),
+                         product_type: str = Form("physical"), stock: int = Form(0),
+                         category: str = Form("General"), seller: str = Form("TechVolt"),
+                         sku: str = Form(""), specifications: str = Form(""),
+                         weight: Decimal = Form(None), length: Decimal = Form(None),
+                         breadth: Decimal = Form(None), height: Decimal = Form(None),
+                         thumbnail: UploadFile = File(None),
+                         db: Session = Depends(get_db), _: None = Depends(require_admin)):
     if product_type != "physical":
         raise HTTPException(status_code=400, detail="Only physical products can be created")
     if db.query(Product).filter(Product.slug == slug).first():
         raise HTTPException(status_code=400, detail="Slug already exists")
     product = Product(
         name=name, slug=slug, description=description, price=price, stock=stock,
-        image_url="/static/images/product.svg", level=level,
-        duration=duration, module_count=10, learning_outcomes="",
-        prerequisites="", curriculum="", projects="", product_type=product_type,
-        is_active=1,
-        category=category, instructor=instructor, language=language,
+        image_url="/static/images/product.svg", product_type=product_type, is_active=1,
+        category=category, seller=seller,
         sku=sku or None, specifications=specifications,
         weight=weight, length=length, breadth=breadth, height=height,
     )
-    thumbnail_url = save_course_upload(thumbnail)
+    thumbnail_url = save_product_upload(thumbnail)
     if thumbnail_url:
         product.image_url = thumbnail_url
     db.add(product)
@@ -1639,27 +1537,26 @@ def admin_create_course(name: str = Form(...), slug: str = Form(...),
 
 
 @app.post("/api/admin/courses/{product_id}/edit")
-def admin_edit_course(product_id: int, name: str = Form(...),
-                      description: str = Form(...), price: Decimal = Form(...),
-                      level: str = Form(...), duration: str = Form(...),
-                      stock: int = Form(...), db: Session = Depends(get_db),
-                      _: None = Depends(require_admin)):
+@app.post("/api/admin/products/{product_id}/edit")
+def admin_edit_product(product_id: int, name: str = Form(...),
+                       description: str = Form(...), price: Decimal = Form(...),
+                       stock: int = Form(...), db: Session = Depends(get_db),
+                       _: None = Depends(require_admin)):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     product.name = name
     product.description = description
     product.price = price
-    product.level = level
-    product.duration = duration
     product.stock = stock
     db.commit()
     return {"message": "Updated"}
 
 
 @app.post("/api/admin/courses/{product_id}/toggle")
-def admin_toggle_course(product_id: int, db: Session = Depends(get_db),
-                        _: None = Depends(require_admin)):
+@app.post("/api/admin/products/{product_id}/toggle")
+def admin_toggle_product(product_id: int, db: Session = Depends(get_db),
+                         _: None = Depends(require_admin)):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
@@ -1668,7 +1565,7 @@ def admin_toggle_course(product_id: int, db: Session = Depends(get_db),
     return {"active": bool(product.is_active)}
 
 
-def save_course_upload(upload: UploadFile):
+def save_product_upload(upload: UploadFile):
     if not upload or not upload.filename:
         return None
     allowed = {
@@ -1701,37 +1598,32 @@ def save_course_upload(upload: UploadFile):
 
 
 @app.post("/api/admin/courses/{product_id}/delete")
-def admin_delete_course(product_id: int, db: Session = Depends(get_db),
-                        _: None = Depends(require_admin)):
+@app.post("/api/admin/products/{product_id}/delete")
+def admin_delete_product(product_id: int, db: Session = Depends(get_db),
+                         _: None = Depends(require_admin)):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
-        raise HTTPException(status_code=404, detail="Course not found")
+        raise HTTPException(status_code=404, detail="Product not found")
     purchased = db.query(OrderItem).filter(OrderItem.product_id == product_id).first()
     if purchased:
         product.is_active = 0
         db.commit()
-        return {"message": "Course has purchases and was safely deactivated"}
+        return {"message": "Product has purchases and was safely deactivated"}
     db.delete(product)
     db.commit()
-    return {"message": "Course deleted"}
+    return {"message": "Product deleted"}
 
 
 @app.post("/api/admin/courses/{product_id}/update")
-def admin_update_course(
+@app.post("/api/admin/products/{product_id}/update")
+def admin_update_product(
     product_id: int,
     name: str = Form(...),
     description: str = Form(...),
     category: str = Form("General"),
     price: Decimal = Form(...),
     discount_price: str = Form(""),
-    instructor: str = Form("TechVolt"),
-    duration: str = Form("10 weeks"),
-    level: str = Form("Beginner"),
-    language: str = Form("English"),
-    learning_outcomes: str = Form(""),
-    prerequisites: str = Form(""),
-    projects: str = Form(""),
-    curriculum: str = Form(""),
+    seller: str = Form("TechVolt"),
     stock: int = Form(None),
     sku: str = Form(""),
     specifications: str = Form(""),
@@ -1746,7 +1638,7 @@ def admin_update_course(
 ):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
-        raise HTTPException(status_code=404, detail="Course not found")
+        raise HTTPException(status_code=404, detail="Product not found")
     product.name = name
     product.description = description
     product.category = category
@@ -1759,14 +1651,7 @@ def admin_update_course(
         raise HTTPException(status_code=400, detail="Invalid discount price") from exc
     if product.discount_price is not None and not product.discount_price.is_finite():
         raise HTTPException(status_code=400, detail="Invalid discount price")
-    product.instructor = instructor
-    product.duration = duration
-    product.level = level
-    product.language = language
-    product.learning_outcomes = learning_outcomes
-    product.prerequisites = prerequisites
-    product.projects = projects
-    product.curriculum = curriculum
+    product.seller = seller
     if stock is not None:
         product.stock = max(stock, 0)
     product.sku = sku or product.sku
@@ -1776,62 +1661,11 @@ def admin_update_course(
     product.breadth = breadth
     product.height = height
     product.is_active = 1 if is_active.lower() in {"1", "true", "active"} else 0
-    product.module_count = max(len([m for m in curriculum.split("|") if m.strip()]), 0)
-    thumbnail_url = save_course_upload(thumbnail)
+    thumbnail_url = save_product_upload(thumbnail)
     if thumbnail_url:
         product.image_url = thumbnail_url
     db.commit()
-    return {"message": "Course updated"}
-
-
-@app.post("/api/admin/courses/{product_id}/modules")
-def admin_add_module(product_id: int, title: str = Form(...),
-                     db: Session = Depends(get_db),
-                     _: None = Depends(require_admin)):
-    product = db.query(Product).filter(Product.id == product_id).first()
-    if not product:
-        raise HTTPException(status_code=404, detail="Course not found")
-    count = db.query(CourseModule).filter(CourseModule.product_id == product_id).count()
-    db.add(CourseModule(product_id=product_id, title=title, sort_order=count))
-    db.commit()
-    return {"message": "Module added"}
-
-
-@app.post("/api/admin/modules/{module_id}/lessons")
-def admin_add_lesson(module_id: int, title: str = Form(...),
-                     content: str = Form(""),
-                     db: Session = Depends(get_db),
-                     _: None = Depends(require_admin)):
-    module = db.query(CourseModule).filter(CourseModule.id == module_id).first()
-    if not module:
-        raise HTTPException(status_code=404, detail="Module not found")
-    count = db.query(CourseLesson).filter(CourseLesson.module_id == module_id).count()
-    db.add(CourseLesson(module_id=module_id, title=title, content=content,
-                        sort_order=count))
-    db.commit()
-    return {"message": "Lesson added"}
-
-
-@app.post("/api/admin/modules/{module_id}/delete")
-def admin_delete_module(module_id: int, db: Session = Depends(get_db),
-                        _: None = Depends(require_admin)):
-    module = db.query(CourseModule).filter(CourseModule.id == module_id).first()
-    if not module:
-        raise HTTPException(status_code=404, detail="Module not found")
-    db.delete(module)
-    db.commit()
-    return {"message": "Module deleted"}
-
-
-@app.post("/api/admin/lessons/{lesson_id}/delete")
-def admin_delete_lesson(lesson_id: int, db: Session = Depends(get_db),
-                        _: None = Depends(require_admin)):
-    lesson = db.query(CourseLesson).filter(CourseLesson.id == lesson_id).first()
-    if not lesson:
-        raise HTTPException(status_code=404, detail="Lesson not found")
-    db.delete(lesson)
-    db.commit()
-    return {"message": "Lesson deleted"}
+    return {"message": "Product updated"}
 
 
 @app.get("/admin/customers", response_class=HTMLResponse)

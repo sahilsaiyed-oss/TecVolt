@@ -7,27 +7,28 @@
     <h1>Upgrade the way you work,<br><span>play, and live.</span></h1>
     <p class="hero-text">Discover thoughtfully selected tech essentials designed for everyday comfort, productivity, and style.</p>
     <div class="hero-actions"><a class="button primary" href="/products">Shop Products</a><a class="button secondary" href="/about">Explore TechVolt</a></div>
-    <div class="trust-row"><span><strong>3</strong> — Curated essentials</span><span><strong>Secure</strong> — Razorpay checkout</span><span><strong>Trackable</strong> — Order deliveries</span></div>
+    <div class="trust-row"><span><strong>Curated</strong> — TechVolt essentials</span><span><strong>Secure</strong> — Razorpay checkout</span><span><strong>Trackable</strong> — Order deliveries</span></div>
   </div>
   <div class="hero-visual" aria-label="TechVolt product showcase">
     <img src="/static/images/techvolt-hero.webp"
          alt="TechVolt gaming keyboard, headphones, smartwatch and accessories">
 </div>
 </section>
-<section class="courses-section">
+<section class="products-section">
   <div class="section-heading"><div><p class="eyebrow">Featured Products</p><h2>Our Top Picks</h2></div><a href="/products">Explore All Products &rarr;</a></div>
-  <div class="course-grid">
-    {% for course in courses %}
-    <article class="course-card">
-      <a class="course-image" href="/product/{{ course.slug }}"><img src="{{ course.image_url }}" alt="{{ course.name }}"></a>
-      <div class="course-body">
-        <span class="level-badge">{{ course.category }}</span>
-        <h3><a href="/product/{{ course.slug }}">{{ course.name }}</a></h3>
-        <p>{{ course.description }}</p>
-        <div class="course-meta"><span>{{ course.category }}</span><span>{{ course.stock }} in stock</span></div>
-        <div class="course-footer"><strong>Rs. {{ "%.0f"|format(course.price) }}</strong><div><a class="button secondary small" href="/product/{{ course.slug }}">Details</a><button class="button primary small" type="button" onclick="addCourseToCart({{ course.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Add to Cart</button><button class="button secondary small" type="button" onclick="buyCourse({{ course.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Buy Now</button></div></div>
+  <div class="product-grid">
+    {% for product in products %}
+    <article class="product-card">
+      <a class="product-image" href="/product/{{ product.slug }}"><img src="{{ product.image_url }}" alt="{{ product.name }}"></a>
+      <div class="product-body">
+        <span class="category-badge">{{ product.category }}</span>
+        <h3><a href="/product/{{ product.slug }}">{{ product.name }}</a></h3>
+        <p>{{ product.description }}</p>
+        <div class="product-meta"><span>{{ product.category }}</span><span>{{ product.stock }} in stock</span></div>
+        <div class="product-footer"><strong>Rs. {{ "%.0f"|format(product.price) }}</strong><div><a class="button secondary small" href="/product/{{ product.slug }}">Details</a><button class="button primary small" type="button" onclick="addProductToCart({{ product.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Add to Cart</button><button class="button secondary small" type="button" onclick="buyProduct({{ product.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Buy Now</button></div></div>
       </div>
     </article>
+    {% else %}<div class="empty-state">No products are available.</div>
     {% endfor %}
   </div>
 </section>

@@ -5,7 +5,7 @@
   <aside class="admin-sidebar">
     <a class="brand" href="/admin"><span class="brand-mark">TV</span><span>TechVolt Admin</span></a>
     <a href="/admin">Dashboard</a><a href="/admin/orders">Orders</a>
-    <a class="active" href="/admin/courses">Products</a>
+    <a class="active" href="/admin/products">Products</a>
     <a href="/admin/customers">Customers</a><a href="/admin/payments">Payments</a>
     <a href="/admin/shipments">Shipments</a><a href="/admin/settings">Settings</a>
     <form method="post" action="/admin/logout"><button type="submit">Logout</button></form>
@@ -14,7 +14,7 @@
     <div class="admin-header"><div><p class="eyebrow">Catalogue management</p><h1>Products</h1></div></div>
     <div class="content-card">
       <h2>Add physical product</h2>
-      <form id="course-create-form" class="form-grid" enctype="multipart/form-data">
+      <form id="product-create-form" class="form-grid" enctype="multipart/form-data">
         <label>Name<input name="name" required></label><label>Slug<input name="slug" required></label>
         <label class="span-two">Description<textarea name="description" required></textarea></label>
         <label>Price<input name="price" type="number" step="0.01" required></label>
@@ -23,10 +23,10 @@
         <label class="span-two">Specifications (separate with |)<textarea name="specifications"></textarea></label>
         <label class="span-two">Product image<input name="thumbnail" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"><img class="image-preview" src="/static/images/product.svg" alt="Product image preview"></label>
         <label>Type<select name="product_type"><option value="physical">Physical product</option></select></label>
-        <label>Stock<input name="stock" type="number" value="999"></label>
+        <label>Stock<input name="stock" type="number" value="0"></label>
         <button class="button primary span-two" type="submit">Add to catalogue</button>
       </form>
-      <p id="course-create-message" class="message"></p>
+      <p id="product-create-message" class="message"></p>
     </div>
     <div class="table-card">
       <table>
@@ -41,32 +41,22 @@
             <td>
               <details>
                 <summary class="button secondary small">Edit</summary>
-                <form class="course-edit-form form-grid" data-product-id="{{ product.id }}" enctype="multipart/form-data">
+                <form class="product-edit-form form-grid" data-product-id="{{ product.id }}" enctype="multipart/form-data">
                   <label>Title<input name="name" value="{{ product.name }}" required></label>
                   <label>Category<input name="category" value="{{ product.category }}"></label>
                   <label class="span-two">Description<textarea name="description" required>{{ product.description }}</textarea></label>
                   <label>Price<input name="price" type="number" step="0.01" value="{{ product.price }}" required></label>
                   <label>Discount price<input name="discount_price" type="number" step="0.01" value="{{ product.discount_price or '' }}"></label>
-                  <label>Instructor<input name="instructor" value="{{ product.instructor }}"></label>
-                  <label>Duration<input name="duration" value="{{ product.duration }}"></label>
-                  <label>Skill level<input name="level" value="{{ product.level }}"></label>
-                  <label>Language<input name="language" value="{{ product.language }}"></label>
-                  <label>Learning outcomes<textarea name="learning_outcomes">{{ product.learning_outcomes }}</textarea></label>
-                  <label>Prerequisites<textarea name="prerequisites">{{ product.prerequisites }}</textarea></label>
-                  <label>Projects<textarea name="projects">{{ product.projects }}</textarea></label>
-                  <label class="span-two">Curriculum/modules, separated by |<textarea name="curriculum">{{ product.curriculum }}</textarea></label>
+                  <label>Seller<input name="seller" value="{{ product.seller }}"></label>
+                  <label>Stock<input name="stock" type="number" value="{{ product.stock }}"></label>
+                  <label>SKU<input name="sku" value="{{ product.sku or '' }}"></label>
+                  <label class="span-two">Specifications<textarea name="specifications">{{ product.specifications or '' }}</textarea></label>
                   <label class="span-two">Product image<input name="thumbnail" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"><img class="image-preview" src="{{ product.image_url or '/static/images/product.svg' }}" alt="{{ product.name }} image preview"></label>
                   <button class="button primary span-two" type="submit">Save changes</button>
                 </form>
-                <form class="module-form" data-product-id="{{ product.id }}"><input name="title" placeholder="New module title" required><button class="button secondary small" type="submit">Add module</button></form>
-                {% for module in product.modules %}
-                  <div class="module-row"><strong>{{ module.title }}</strong><button type="button" class="button danger small" onclick="deleteModule({{ module.id }})">Delete module</button>
-                    <form class="lesson-form" data-module-id="{{ module.id }}"><input name="title" placeholder="Lesson title" required><input name="content" placeholder="Lesson content"><button class="button secondary small" type="submit">Add lesson</button></form>
-                  </div>
-                {% endfor %}
               </details>
-              <button class="button secondary small" onclick="toggleCourse({{ product.id }})">{{ "Deactivate" if product.is_active else "Activate" }}</button>
-              <button class="button danger small" onclick="deleteCourse({{ product.id }})">Delete</button>
+              <button class="button secondary small" onclick="toggleProduct({{ product.id }})">{{ "Deactivate" if product.is_active else "Activate" }}</button>
+              <button class="button danger small" onclick="deleteProduct({{ product.id }})">Delete</button>
             </td>
           </tr>
         {% endfor %}

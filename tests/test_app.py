@@ -1,9 +1,33 @@
 import os
+from decimal import Decimal
 from fastapi.testclient import TestClient
+from app.database import SessionLocal
 from app.main import app
+from app.models import Product
 
 
 client = TestClient(app)
+
+
+def create_test_product(slug="test-product"):
+    db = SessionLocal()
+    try:
+        product = Product(
+            name="Test Product",
+            slug=slug,
+            description="A test electronics product.",
+            price=Decimal("1499.00"),
+            stock=10,
+            image_url="/static/images/product.svg",
+            product_type="physical",
+            category="Accessories",
+        )
+        db.add(product)
+        db.commit()
+        db.refresh(product)
+        return {"id": product.id}
+    finally:
+        db.close()
 
 
 def authenticated_user(email="techvolt@example.com", password="StrongPass123"):
@@ -28,14 +52,12 @@ def test_home_catalog_and_product_detail():
     assert b"PREMIUM TECH ESSENTIALS" in response.content
     assert b"Upgrade the way you work" in response.content
     assert b"Our Top Picks" in response.content
-    assert b"/static/images/techvolt-hero.svg" in response.content
-    assert b"Wireless Headphones" in response.content
-    assert b"Mechanical Keyboard" in response.content
-    assert b"Smart Watch" in response.content
+    assert b"/static/images/techvolt-hero.webp" in response.content
     catalogue = client.get("/api/products").json()
-    assert len(catalogue) == 3
-    assert all(item["product_type"] == "physical" for item in catalogue)
-    detail = client.get("/product/wireless-headphones")
+    assert catalogue == []
+    assert b"No products are available." in response.content
+    create_test_product()
+    detail = client.get("/product/test-product")
     assert detail.status_code == 200
 
 
@@ -134,7 +156,7 @@ def test_customer_navbar_visible_with_admin_session():
 
 def test_buy_now_and_cart_continue_after_otp(monkeypatch):
     monkeypatch.setenv("EMAIL_MODE", "development")
-    product = TestClient(app).get("/api/products").json()[0]
+    product = create_test_product("buy-now-product")
 
     buyer = TestClient(app)
     buy = buyer.get(f"/buy/{product['id']}", follow_redirects=False)
@@ -305,7 +327,7 @@ def test_cart_buy_now_and_physical_checkout(monkeypatch):
     monkeypatch.setenv("RAZORPAY_KEY_ID", "")
     monkeypatch.setenv("RAZORPAY_KEY_SECRET", "")
     authenticated_user("checkout-flow@example.com")
-    product = client.get("/api/products").json()[0]
+    product = create_test_product("checkout-product")
     add = client.post("/api/cart/add", data={
         "product_id": product["id"], "quantity": 2,
     })
@@ -350,7 +372,7 @@ def test_razorpay_order_signature_and_duplicate_verification(monkeypatch):
     monkeypatch.setenv("RAZORPAY_KEY_ID", "rzp_test_example")
     monkeypatch.setenv("RAZORPAY_KEY_SECRET", "test-secret")
     authenticated_user("razorpay-flow@example.com")
-    product = client.get("/api/products").json()[0]
+    product = create_test_product("razorpay-product")
     client.post("/api/cart/add", data={"product_id": product["id"], "quantity": 1})
     checkout = client.post("/api/checkout", data={
         "full_name": "Razorpay Buyer",
@@ -443,9 +465,11 @@ def test_admin_login_protection_product_crud_and_shipment(monkeypatch):
     dashboard_redirect = anonymous.get("/admin", follow_redirects=False)
     assert dashboard_redirect.status_code == 303
     assert dashboard_redirect.headers["location"] == "/admin/login"
-    login_page = anonymous.get("/admin/login")
-    assert login_page.status_code == 200
-    assert b"Admin login" in login_page.content
+    login_redirect = anonymous.get("/admin/login", follow_redirects=False)
+    assert login_redirect.status_code == 302
+    assert login_redirect.headers["location"] == "/login"
+    login_page = anonymous.get("/login")
+    assert b"Email or Admin ID" in login_page.content
     assert anonymous.get("/api/admin/orders").status_code == 401
     login = client.post("/admin/login", data={
         "username": "admin",

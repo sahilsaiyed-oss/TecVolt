@@ -19,20 +19,11 @@ class Product(Base):
     price = Column(Numeric(10, 2), nullable=False)
     stock = Column(Integer, nullable=False, default=0)
     image_url = Column(String(255), nullable=False)
-    level = Column(String(100), nullable=False, default="Beginner")
-    duration = Column(String(100), nullable=False, default="10 weeks")
-    module_count = Column(Integer, nullable=False, default=10)
-    learning_outcomes = Column(Text, nullable=False, default="")
-    prerequisites = Column(Text, nullable=False, default="")
-    curriculum = Column(Text, nullable=False, default="")
-    projects = Column(Text, nullable=False, default="")
-    product_type = Column(String(30), nullable=False, default="digital")
+    product_type = Column(String(30), nullable=False, default="physical")
     is_active = Column(Integer, nullable=False, default=1)
     category = Column(String(100), nullable=False, default="General")
     discount_price = Column(Numeric(10, 2), nullable=True)
-    instructor = Column(String(150), nullable=False, default="TechVolt")
-    language = Column(String(50), nullable=False, default="English")
-    banner_url = Column(String(255), nullable=False, default="/static/images/course-placeholder.svg")
+    seller = Column(String(150), nullable=False, default="TechVolt")
     sku = Column(String(100), nullable=True)
     specifications = Column(Text, nullable=False, default="")
     weight = Column(Numeric(10, 3), nullable=True)
@@ -41,29 +32,6 @@ class Product(Base):
     height = Column(Numeric(10, 2), nullable=True)
 
     order_items = relationship("OrderItem", back_populates="product")
-    modules = relationship("CourseModule", back_populates="product", cascade="all, delete")
-
-
-class CourseModule(Base):
-    __tablename__ = "course_modules"
-
-    id = Column(Integer, primary_key=True)
-    product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
-    title = Column(String(200), nullable=False)
-    sort_order = Column(Integer, nullable=False, default=0)
-    product = relationship("Product", back_populates="modules")
-    lessons = relationship("CourseLesson", back_populates="module", cascade="all, delete")
-
-
-class CourseLesson(Base):
-    __tablename__ = "course_lessons"
-
-    id = Column(Integer, primary_key=True)
-    module_id = Column(Integer, ForeignKey("course_modules.id"), nullable=False)
-    title = Column(String(200), nullable=False)
-    content = Column(Text, nullable=False, default="")
-    sort_order = Column(Integer, nullable=False, default=0)
-    module = relationship("CourseModule", back_populates="lessons")
 
 
 class User(Base):
@@ -77,7 +45,6 @@ class User(Base):
     is_verified = Column(Integer, nullable=False, default=1)
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    enrollments = relationship("Enrollment", back_populates="user")
     cart_items = relationship("CartItem", back_populates="user")
 
 
@@ -102,20 +69,6 @@ class CartItem(Base):
     quantity = Column(Integer, nullable=False, default=1)
 
     user = relationship("User", back_populates="cart_items")
-    product = relationship("Product")
-
-
-class Enrollment(Base):
-    __tablename__ = "enrollments"
-
-    id = Column(Integer, primary_key=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
-    status = Column(String(30), nullable=False, default="Enrolled")
-    progress = Column(Integer, nullable=False, default=0)
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    user = relationship("User", back_populates="enrollments")
     product = relationship("Product")
 
 

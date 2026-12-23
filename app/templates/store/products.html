@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Products | TechVolt{% endblock %}
+{% block content %}
+<section class="page-header"><p class="eyebrow">TechVolt store</p><h1>Products built for everyday life</h1><p>Browse available audio, accessories, and wearable technology.</p></section>
+<section class="products-section"><div class="product-grid">
+{% for product in products %}
+<article class="product-card"><a class="product-image" href="/product/{{ product.slug }}"><img src="{{ product.image_url or '/static/images/product.svg' }}" alt="{{ product.name }}"></a><div class="product-body"><span class="category-badge">{{ product.category }}</span><h3><a href="/product/{{ product.slug }}">{{ product.name }}</a></h3><p>{{ product.description }}</p><div class="product-meta"><span>{{ product.category }}</span><span>{{ product.stock }} in stock</span></div><div class="product-footer"><strong>Rs. {{ "%.0f"|format(product.price) }}</strong><div><a class="button secondary small" href="/product/{{ product.slug }}">Details</a><button class="button primary small" onclick="addProductToCart({{ product.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Add to Cart</button><button class="button secondary small" onclick="buyProduct({{ product.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Buy Now</button></div></div></div></article>
+{% else %}<div class="empty-state">No products are available.</div>{% endfor %}
+</div></section>
+{% endblock %}

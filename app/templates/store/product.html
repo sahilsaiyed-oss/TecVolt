@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}{{ course.name }} | TechVolt{% endblock %}
+{% block title %}{{ product.name }} | TechVolt{% endblock %}
 {% block content %}
-<section class="course-detail-hero">
-  <div><img class="product-detail-image" src="{{ course.image_url or '/static/images/product.svg' }}" alt="{{ course.name }}"><p class="eyebrow">{{ course.category }}</p><h1>{{ course.name }}</h1><p>{{ course.description }}</p><div class="detail-meta"><span>{{ course.stock }} in stock</span><span>{{ course.sku or 'TechVolt product' }}</span></div></div>
-  <div class="detail-price"><span>Product price</span><strong>Rs. {{ "%.0f"|format(course.price) }}</strong><button class="button primary full" onclick="buyCourse({{ course.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Buy Now</button><button class="button secondary full" onclick="addCourseToCart({{ course.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Add to Cart</button></div>
+<section class="product-detail-hero">
+  <div><img class="product-detail-image" src="{{ product.image_url or '/static/images/product.svg' }}" alt="{{ product.name }}"><p class="eyebrow">{{ product.category }}</p><h1>{{ product.name }}</h1><p>{{ product.description }}</p><div class="detail-meta"><span>{{ product.stock }} in stock</span><span>{{ product.sku or 'TechVolt product' }}</span></div></div>
+  <div class="detail-price"><span>Product price</span><strong>Rs. {{ "%.0f"|format(product.price) }}</strong><button class="button primary full" onclick="buyProduct({{ product.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Buy Now</button><button class="button secondary full" onclick="addProductToCart({{ product.id }})" {% if request.session.get('store_preview') %}disabled{% endif %}>Add to Cart</button></div>
 </section>
-<section class="course-detail-body">
+<section class="product-detail-body">
   <div>
-    <article class="content-card"><h2>Product specifications</h2><div class="outcome-grid">{% for specification in (course.specifications or '').split('|') %}{% if specification %}<span>{{ specification }}</span>{% endif %}{% endfor %}</div></article>
-    <article class="content-card"><h2>Availability</h2><p>{% if course.stock > 0 %}In stock and ready to ship.{% else %}Currently out of stock.{% endif %}</p></article>
+    <article class="content-card"><h2>Product specifications</h2><div class="specification-grid">{% for specification in (product.specifications or '').split('|') %}{% if specification %}<span>{{ specification }}</span>{% endif %}{% endfor %}</div></article>
+    <article class="content-card"><h2>Availability</h2><p>{% if product.stock > 0 %}In stock and ready to ship.{% else %}Currently out of stock.{% endif %}</p></article>
   </div>
   <aside><article class="content-card"><h2>Delivery</h2><p>Order updates and simulated Mock Courier tracking are available after checkout.</p></article><article class="content-card"><h2>Need help?</h2><p><a href="/contact">Contact TechVolt support</a> with product questions.</p></article></aside>
 </section>

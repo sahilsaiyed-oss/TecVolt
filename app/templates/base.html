@@ -24,6 +24,9 @@
           <a href="/account">My Account</a>
           <a href="/account/orders">My Orders</a>
           <form method="post" action="/logout"><button class="nav-button" type="submit">Logout</button></form>
+        {% elif request.session.get("admin_id") %}
+          <a href="/admin">Admin Dashboard</a>
+          <form method="post" action="/admin/logout"><button class="nav-button" type="submit">Logout</button></form>
         {% else %}
           <a href="/login">Login</a>
           <a class="nav-signup" href="/login">Sign Up</a>
