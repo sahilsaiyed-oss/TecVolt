@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Cart | TechVolt{% endblock %}
+{% block content %}
+<section class="section"><div class="section-heading"><div><p class="eyebrow">Your shopping cart</p><h1>Shopping cart</h1></div></div><div class="cart-layout"><div id="cart-items"></div><aside class="summary-card"><h2>Order summary</h2><div class="summary-row"><span>Total Items</span><strong id="cart-item-count">0</strong></div><div class="summary-row"><span>Subtotal</span><strong id="cart-subtotal">Rs. 0</strong></div><div class="summary-row total"><span>Final total</span><strong id="cart-total">Rs. 0</strong></div><a id="checkout-link" class="button primary full" href="/checkout">Continue to Checkout</a><a class="button secondary full" href="/products">Continue Shopping</a></aside></div></section>
+{% endblock %}

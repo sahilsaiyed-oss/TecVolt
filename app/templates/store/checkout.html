@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Checkout | TechVolt{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-heading"><div><p class="eyebrow">Secure checkout</p><h1>Complete your order</h1></div></div>
+  <div class="checkout-layout">
+    <form id="checkout-form" class="form-card" method="post" action="/api/checkout">
+      <h2>Customer details</h2>
+      <div class="form-grid">
+        <label>Full name<input name="full_name" value="{{ user.full_name or '' }}" required></label>
+        <label>Email<input name="email" type="email" value="{{ user.email }}" required></label>
+        <label>Phone<input name="phone" value="{{ user.phone or '' }}"></label>
+        <label class="span-two">Address line<input name="address" required></label>
+        <label>City<input name="city" required></label>
+        <label>State<input name="state" required></label>
+        <label>Pincode<input name="postal_code" pattern="[0-9]{6}" maxlength="6" required></label>
+      </div>
+      <h2>Choose payment method</h2>
+      <div class="payment-options">
+        <label class="payment-option">
+          <input type="radio" name="payment_method" value="razorpay_test" checked required>
+          <span><strong>Pay with Razorpay (Test Mode)</strong><small>Secure test checkout. No live charge is made.</small></span>
+        </label>
+      </div>
+      <button id="place-order-button" class="button primary" type="submit">Pay with Razorpay Test</button>
+      <p id="checkout-message" class="message" role="status"></p>
+    </form>
+    <aside class="summary-card">
+      <h2>Your order</h2>
+      <div id="checkout-items"></div>
+      <div class="summary-row total"><span>Total</span><strong id="checkout-total">Rs. 0</strong></div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

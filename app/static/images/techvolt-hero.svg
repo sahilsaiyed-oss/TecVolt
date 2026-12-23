@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="500" viewBox="0 0 620 500" role="img" aria-labelledby="title desc">
+  <title id="title">TechVolt premium technology products</title>
+  <desc id="desc">Wireless headphones, mechanical keyboard and smart watch arranged in a modern technology showcase.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef4fb"/>
+      <stop offset="1" stop-color="#dfeafb"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b91d7"/>
+      <stop offset="1" stop-color="#245f9e"/>
+    </linearGradient>
+  </defs>
+  <rect width="620" height="500" rx="32" fill="url(#bg)"/>
+  <rect x="54" y="44" width="512" height="412" rx="24" fill="#fff" opacity=".96"/>
+  <rect x="54" y="44" width="512" height="58" rx="24" fill="#f7f9fc"/>
+  <rect x="54" y="78" width="512" height="24" fill="#f7f9fc"/>
+  <circle cx="82" cy="73" r="7" fill="#397bc1"/>
+  <rect x="103" y="66" width="100" height="14" rx="7" fill="#dce6f2"/>
+  <rect x="492" y="66" width="42" height="14" rx="7" fill="#397bc1"/>
+  <ellipse cx="310" cy="400" rx="238" ry="24" fill="#d9e4f1"/>
+
+  <g transform="translate(86 145)">
+    <ellipse cx="98" cy="176" rx="88" ry="18" fill="#cbd9e8"/>
+    <rect x="34" y="64" width="128" height="118" rx="58" fill="#172033"/>
+    <rect x="48" y="78" width="100" height="90" rx="44" fill="#397bc1"/>
+    <rect x="60" y="90" width="76" height="66" rx="33" fill="#dcecff"/>
+    <rect x="18" y="78" width="30" height="62" rx="15" fill="#245f9e"/>
+    <rect x="148" y="78" width="30" height="62" rx="15" fill="#245f9e"/>
+  </g>
+
+  <g transform="translate(255 236)">
+    <ellipse cx="138" cy="154" rx="150" ry="18" fill="#cbd9e8"/>
+    <rect x="0" y="22" width="276" height="112" rx="18" fill="#172033"/>
+    <rect x="12" y="34" width="252" height="88" rx="12" fill="#31435d"/>
+    <g fill="#eaf1f9">
+      <rect x="24" y="46" width="27" height="22" rx="5"/><rect x="57" y="46" width="27" height="22" rx="5"/>
+      <rect x="90" y="46" width="27" height="22" rx="5"/><rect x="123" y="46" width="27" height="22" rx="5"/>
+      <rect x="156" y="46" width="27" height="22" rx="5"/><rect x="189" y="46" width="27" height="22" rx="5"/>
+      <rect x="222" y="46" width="30" height="22" rx="5"/>
+      <rect x="38" y="74" width="27" height="22" rx="5"/><rect x="71" y="74" width="27" height="22" rx="5"/>
+      <rect x="104" y="74" width="27" height="22" rx="5"/><rect x="137" y="74" width="27" height="22" rx="5"/>
+      <rect x="170" y="74" width="27" height="22" rx="5"/><rect x="203" y="74" width="49" height="22" rx="5"/>
+      <rect x="58" y="102" width="148" height="18" rx="9"/><rect x="212" y="102" width="40" height="18" rx="9"/>
+    </g>
+  </g>
+
+  <g transform="translate(466 128)">
+    <ellipse cx="54" cy="252" rx="62" ry="14" fill="#cbd9e8"/>
+    <rect x="15" y="40" width="78" height="152" rx="39" fill="#397bc1"/>
+    <rect x="27" y="52" width="54" height="128" rx="27" fill="#172033"/>
+    <rect x="35" y="60" width="38" height="112" rx="19" fill="url(#blue)"/>
+    <circle cx="54" cy="116" r="12" fill="#fff"/>
+    <path d="M54 116v-20M54 116l14 8" fill="none" stroke="#397bc1" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <rect x="175" y="422" width="270" height="42" rx="21" fill="#397bc1"/>
+  <text x="310" y="449" text-anchor="middle" fill="#fff" font-family="Arial,Segoe UI,sans-serif" font-size="15" font-weight="700" letter-spacing="1">TECH THAT FITS YOUR LIFE</text>
+</svg>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Order {{ order.order_number }} | TechVolt{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="admin-header"><div><p class="eyebrow">Order management</p><h1>{{ order.order_number }}</h1></div><a class="button secondary" href="/admin">Dashboard</a></div>
+  <div class="detail-grid">
+    <article class="detail-card"><h2>Customer</h2><dl><dt>Name</dt><dd>{{ order.customer.full_name }}</dd><dt>Email</dt><dd>{{ order.customer.email }}</dd><dt>Phone</dt><dd>{{ order.customer.phone }}</dd><dt>Address</dt><dd>{{ order.customer.address }}, {{ order.customer.city }}, {{ order.customer.state }} {{ order.customer.postal_code }}</dd></dl></article>
+    <article class="detail-card"><h2>Payment</h2><dl><dt>Status</dt><dd>{{ order.payment.status if order.payment else 'Pending' }}</dd><dt>Provider</dt><dd>{{ order.payment.provider if order.payment else '-' }}</dd><dt>Payment ID</dt><dd>{{ order.payment.payment_id or '-' if order.payment else '-' }}</dd><dt>Total</dt><dd>Rs. {{ "%.0f"|format(order.total_amount) }}</dd></dl></article>
+    <article class="detail-card span-two"><h2>Purchased items</h2><table><thead><tr><th>Item</th><th>Quantity</th><th>Price</th><th>Weight</th></tr></thead><tbody>{% for item in order.items %}<tr><td>{{ item.product.name }}</td><td>{{ item.quantity }}</td><td>Rs. {{ "%.0f"|format(item.unit_price) }}</td><td>{{ item.product.weight or 'Not provided' }}{% if item.product.weight %} kg{% endif %}</td></tr>{% endfor %}</tbody></table></article>
+  </div>
+  <div class="order-actions">
+    <span class="badge">Order status: {{ order.status }} · Payment status: {{ order.payment.status if order.payment else 'Pending' }}</span>
+    {% if order.status not in ('Rejected','Cancelled','Delivered') %}<button class="button primary" onclick="approveOrder({{ order.id }})">Approve order</button><button class="button danger" onclick="rejectOrder({{ order.id }})">Reject order</button>{% endif %}
+    {% if order.status in ('Approved','Processing') and not order.shipment %}<button class="button primary" onclick="generateShipment({{ order.id }})">Generate Shipment / AWB</button>{% endif %}
+    <select id="status-update"><option>Pending</option><option>Approved</option><option>Processing</option><option>Rejected</option><option>Shipment Created</option><option>Shipped</option><option>In Transit</option><option>Out for Delivery</option><option>Delivered</option><option>Cancelled</option></select>
+    <button class="button secondary" onclick="updateOrderStatus({{ order.id }})">Update order status</button>
+    <p id="admin-action-message" class="message"></p>
+  </div>
+  {% if order.shipment and shipment_details %}
+  <article class="tracking-card">
+    <div class="tracking-card-heading"><div><p class="eyebrow">{% if order.shipment.provider == 'mock' %}Simulated Tracking / Mock Courier{% else %}Courier Tracking{% endif %}</p><h2>{{ order.shipment.courier_name }} - {{ order.shipment.tracking_status }}</h2></div><span class="badge">{{ order.shipment.awb_number }}</span></div>
+    <div class="tracking-details-grid">
+      <div><span>Shipment ID</span><strong>{{ order.shipment.shipment_id }}</strong></div>
+      <div><span>Estimated delivery</span><strong>{{ shipment_details.estimated_delivery_at.strftime('%d %b %Y') }}</strong></div>
+      <div><span>Current checkpoint</span><strong>{{ shipment_details.current_location }}</strong></div>
+      <div><span>Next checkpoint</span><strong>{{ shipment_details.next_checkpoint }}</strong></div>
+      <div><span>Origin to destination</span><strong>{{ shipment_details.origin_city }} -&gt; {{ shipment_details.destination_city }}</strong></div>
+      <div><span>Vehicle</span><strong>{{ shipment_details.vehicle_type }} - {{ shipment_details.vehicle_reference }}</strong></div>
+      <div><span>Last checkpoint</span><strong>{{ shipment_details.last_checkpoint_at.strftime('%d %b %Y, %I:%M %p') }}</strong></div>
+      <div><span>Next checkpoint</span><strong>{{ shipment_details.next_checkpoint }}{% if shipment_details.next_checkpoint_eta %} - {{ shipment_details.next_checkpoint_eta.strftime('%d %b %Y, %I:%M %p') }}{% endif %}</strong></div>
+    </div>
+    <div class="tracking-progress"><span style="width: {{ shipment_details.progress }}%"></span></div>
+    <div class="timeline">{% for event in order.shipment.timeline|sort(attribute='event_at') %}<div class="timeline-item"><span class="timeline-dot"></span><div><strong>{{ event.status }}</strong><p>{{ event.description }}</p><small>{{ event.event_at.strftime('%d %b %Y, %I:%M %p') }}</small></div></div>{% endfor %}</div>
+    {% if order.shipment.provider == 'mock' and order.payment and order.payment.status in ('Paid','Verified') and order.status not in ('Rejected','Cancelled','Delivered') %}<button class="button primary" type="button" onclick="advanceShipment({{ order.shipment.id }})">Advance Simulated Tracking</button>{% endif %}
+    <p class="simulated-disclaimer">Simulated journey only; no live courier or GPS data.</p>
+  </article>
+  {% endif %}
+</section>
+{% endblock %}

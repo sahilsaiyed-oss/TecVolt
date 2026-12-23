@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Tracking {{ order.order_number }} | TechVolt{% endblock %}
+{% block content %}
+<section class="section">
+  <p class="eyebrow">Simulated Tracking / Mock Courier</p>
+  <h1>Order {{ order.order_number }}</h1>
+  <div class="tracking-summary">
+    <div><span>Order status</span><strong>{{ order.status }}</strong></div>
+    <div><span>Payment status</span><strong>{{ order.payment.status if order.payment else 'Pending' }}</strong></div>
+    {% if order.shipment %}
+    <div><span>Shipment status</span><strong>{{ order.shipment.tracking_status }}</strong></div>
+    <div><span>AWB / Tracking number</span><strong>{{ order.shipment.awb_number }}</strong></div>
+    {% endif %}
+  </div>
+  {% if order.shipment and shipment_details %}
+  <article class="tracking-card">
+    <div class="tracking-card-heading"><div><p class="eyebrow">{% if order.shipment.provider == 'mock' %}Simulated Tracking / Mock Courier{% else %}Courier Tracking{% endif %}</p><h2>{{ order.shipment.courier_name }}</h2></div><span class="badge">{{ order.shipment.tracking_status }}</span></div>
+    <div class="tracking-progress"><span style="width: {{ shipment_details.progress }}%"></span></div>
+    <div class="tracking-details-grid">
+      <div><span>Shipment ID</span><strong>{{ order.shipment.shipment_id }}</strong></div>
+      <div><span>Estimated delivery</span><strong>{{ shipment_details.estimated_delivery_at.strftime('%d %b %Y') }} - {{ shipment_details.delivery_window }}</strong></div>
+      <div><span>Current simulated checkpoint</span><strong>{{ shipment_details.current_location }}</strong></div>
+      <div><span>Last checkpoint</span><strong>{{ shipment_details.last_checkpoint_at.strftime('%d %b %Y, %I:%M %p') }}</strong></div>
+      <div><span>Estimated next checkpoint</span><strong>{{ shipment_details.next_checkpoint }}{% if shipment_details.next_checkpoint_eta %} - {{ shipment_details.next_checkpoint_eta.strftime('%d %b %Y, %I:%M %p') }}{% endif %}</strong></div>
+      <div><span>Origin</span><strong>{{ shipment_details.origin_city }}</strong></div>
+      <div><span>Destination</span><strong>{{ shipment_details.destination_city }}</strong></div>
+      <div><span>Transport</span><strong>{{ shipment_details.vehicle_type }} · {{ shipment_details.vehicle_reference }}</strong></div>
+      <div><span>Pickup scheduled</span><strong>{{ order.shipment.pickup_at.strftime('%d %b %Y, %I:%M %p') if order.shipment.pickup_at else 'To be scheduled' }}</strong></div>
+    </div>
+    <p class="tracking-route"><strong>Illustrative route:</strong> {{ shipment_details.route }}</p>
+    <p><strong>Delivery address:</strong> {{ shipment_details.destination_address }}</p>
+    <div class="parcel-list"><strong>Parcel</strong>{% for item in shipment_details.parcel_items %}<span>{{ item.name }} x {{ item.quantity }}{% if item.weight %} - {{ item.weight }} kg each{% endif %}</span>{% endfor %}</div>
+  </article>
+  <article class="tracking-card">
+    <h2>Shipment journey</h2>
+    <div class="timeline">
+      {% for event in order.shipment.timeline|sort(attribute='event_at') %}
+      <div class="timeline-item"><span class="timeline-dot"></span><div><strong>{{ event.status }}</strong><p>{{ event.description }}</p><small>{{ event.event_at.strftime('%d %b %Y, %I:%M %p') }}</small></div></div>
+      {% endfor %}
+    </div>
+  </article>
+  <p class="simulated-disclaimer">Tracking route and vehicle details are illustrative only. They are not live courier, GPS, or vehicle-location data.</p>
+  {% else %}
+  <article class="tracking-card"><h2>Shipment not created yet</h2><p>Tracking will be available after payment verification, order approval, and shipment creation.</p></article>
+  {% endif %}
+</section>
+{% endblock %}

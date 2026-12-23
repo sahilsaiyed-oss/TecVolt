@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Orders | TechVolt Admin{% endblock %}
+{% block content %}
+<section class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="brand" href="/admin"><span class="brand-mark">TV</span><span>TechVolt Admin</span></a>
+    <a href="/admin">Dashboard</a>
+    <a class="active" href="/admin/orders">Orders</a>
+    <a href="/admin/courses">Products</a>
+    <a href="/admin/customers">Customers</a>
+    <a href="/admin/payments">Payments</a>
+    <a href="/admin/shipments">Shipments</a>
+    <a href="/admin/settings">Settings</a>
+    <form method="post" action="/admin/logout"><button type="submit">Logout</button></form>
+  </aside>
+  <div class="admin-main">
+    <div class="admin-header"><div><p class="eyebrow">Order management</p><h1>Orders</h1></div></div>
+    <div class="table-card">
+      <div class="table-toolbar">
+        <h2>All orders</h2>
+        <div class="toolbar-controls">
+          <input id="orders-search" placeholder="Search order, customer or email">
+          <select id="orders-payment-filter"><option value="">All payments</option><option>Pending</option><option>Failed</option><option>Verified</option><option>Paid</option></select>
+          <select id="orders-method-filter"><option value="">All methods</option><option value="razorpay_test">Razorpay Test</option><option value="unknown">No payment record</option></select>
+          <select id="orders-status-filter"><option value="">All order statuses</option><option>Payment Pending</option><option>Pending Approval</option><option>Paid</option><option>Approved</option><option>Processing</option><option>Rejected</option><option>Shipment Created</option><option>Shipped</option><option>In Transit</option><option>Out for Delivery</option><option>Delivered</option><option>Cancelled</option></select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Amount</th><th>Method</th><th>Payment</th><th>Status</th><th>Date</th><th></th></tr></thead>
+          <tbody id="orders-table-body">
+            {% for order in orders %}
+            <tr>
+              <td><strong>{{ order.order_number }}</strong></td>
+              <td>{{ order.customer.full_name }}<br><small>{{ order.customer.email }}</small></td>
+              <td>{{ order.items|length }}</td>
+              <td>Rs. {{ "%.0f"|format(order.total_amount) }}</td>
+              <td><span class="badge">{% if order.payment and order.payment.provider == "razorpay_test" %}Razorpay Test{% else %}{{ order.payment.provider|title if order.payment else "Unknown" }}{% endif %}</span></td>
+              <td><span class="badge">{{ order.payment.status if order.payment else "Pending" }}</span></td>
+              <td><span class="badge">{{ order.status }}</span></td>
+              <td>{{ order.created_at.strftime("%d %b %Y") }}</td>
+              <td><a class="button secondary small" href="/admin/orders/{{ order.id }}">View</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="empty-state">No orders found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Shipments | TechVolt Admin{% endblock %}
+{% block content %}
+<section class="admin-layout">
+  <aside class="admin-sidebar">
+    <a class="brand" href="/admin"><span class="brand-mark">TV</span><span>TechVolt Admin</span></a>
+    <a href="/admin">Dashboard</a><a href="/admin/orders">Orders</a><a href="/admin/courses">Products</a>
+    <a href="/admin/customers">Customers</a><a href="/admin/payments">Payments</a>
+    <a class="active" href="/admin/shipments">Shipments</a><a href="/admin/settings">Settings</a>
+    <form method="post" action="/admin/logout"><button type="submit">Logout</button></form>
+  </aside>
+  <div class="admin-main">
+    <div class="admin-header"><div><p class="eyebrow">Mock Courier operations</p><h1>Shipments</h1></div></div>
+    <p id="shipment-action-message" class="message" role="status"></p>
+    {% for shipment in shipments %}
+    {% set tracking = shipment_details.get(shipment.id) %}
+    <article class="tracking-card admin-shipment-card">
+      <div class="tracking-card-heading">
+        <div><p class="eyebrow">{% if shipment.provider == 'mock' %}Simulated Tracking / Mock Courier{% else %}Courier Shipment{% endif %}</p><h2>{{ shipment.order.order_number }}</h2></div>
+        <span class="badge">{{ shipment.tracking_status }}</span>
+      </div>
+      <div class="tracking-details-grid">
+        <div><span>Shipment ID</span><strong>{{ shipment.shipment_id }}</strong></div>
+        <div><span>AWB / Tracking number</span><strong>{{ shipment.awb_number }}</strong></div>
+        <div><span>Courier</span><strong>{{ shipment.courier_name }}</strong></div>
+        <div><span>Customer</span><strong>{{ shipment.order.customer.full_name }} · {{ shipment.order.customer.email }}</strong></div>
+        <div><span>Origin</span><strong>{{ tracking.origin_city }}</strong></div>
+        <div><span>Destination</span><strong>{{ tracking.destination_city }} · {{ tracking.destination_address }}</strong></div>
+        <div><span>Estimated delivery</span><strong>{{ tracking.estimated_delivery_at.strftime('%d %b %Y') }} - {{ tracking.delivery_window }}</strong></div>
+        <div><span>Current checkpoint</span><strong>{{ tracking.current_location }}</strong></div>
+        <div><span>Next checkpoint</span><strong>{{ tracking.next_checkpoint }}{% if tracking.next_checkpoint_eta %} - {{ tracking.next_checkpoint_eta.strftime('%d %b %Y, %I:%M %p') }}{% endif %}</strong></div>
+        {% if tracking.vehicle_type or tracking.vehicle_reference %}
+        <div><span>Vehicle / reference</span><strong>{{ tracking.vehicle_type }}{% if tracking.vehicle_reference %} · {{ tracking.vehicle_reference }}{% endif %}</strong></div>
+        {% endif %}
+      </div>
+      <p class="tracking-route"><strong>Illustrative route:</strong> {{ tracking.origin_city }} &rarr; Sorting Hub &rarr; {{ tracking.destination_city }} &rarr; Local Delivery Hub</p>
+      <div class="parcel-list"><strong>Parcel</strong>{% for item in tracking.parcel_items %}<span>{{ item.name }} x {{ item.quantity }}{% if item.weight %} - {{ item.weight }} kg each{% endif %}</span>{% endfor %}</div>
+      <div class="timeline">
+        {% for event in shipment.timeline|sort(attribute='event_at') %}
+        <div class="timeline-item"><span class="timeline-dot"></span><div><strong>{{ event.status }}</strong><p>{{ event.description }}</p><small>{{ event.event_at.strftime('%d %b %Y, %I:%M %p') }}</small></div></div>
+        {% endfor %}
+      </div>
+      {% if shipment.provider == 'mock' and shipment.order.payment and shipment.order.payment.status in ('Paid','Verified') and shipment.order.status not in ('Rejected','Cancelled','Delivered') %}
+      <button class="button primary" type="button" onclick="advanceShipment({{ shipment.id }})">Advance Simulated Tracking</button>
+      {% endif %}
+      <p class="simulated-disclaimer">Illustrative route and vehicle details only; no live GPS, map, or vehicle coordinates.</p>
+    </article>
+    {% else %}
+    <div class="table-card empty-state">No shipments yet.</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

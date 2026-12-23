@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}My Orders | TechVolt{% endblock %}
+{% block content %}
+<section class="dashboard-page">
+  <aside class="student-sidebar"><h2>Customer account</h2><a href="/account">Overview</a><a class="active" href="/account/orders">My Orders</a><a href="/tracking">Track Order</a></aside>
+  <div class="dashboard-content">
+    <p class="eyebrow">Purchase history</p><h1>My Orders</h1><p id="order-retry-message" class="message"></p>
+    <div class="table-card"><table>
+      <thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Payment method</th><th>Payment status</th><th>Order status</th><th></th></tr></thead>
+      <tbody>
+      {% for order in orders %}
+        <tr><td><strong>{{ order.order_number }}</strong></td><td>{{ order.created_at.strftime('%d %b %Y') }}</td><td>Rs. {{ "%.0f"|format(order.total_amount) }}</td><td>{% if order.payment and order.payment.provider == 'razorpay_test' %}Razorpay Test{% else %}{{ order.payment.provider|title if order.payment else '—' }}{% endif %}</td><td><span class="badge">{{ order.payment.status if order.payment else 'Pending' }}</span></td><td><span class="badge">{{ order.status }}</span></td><td>{% if order.shipment %}<a class="button secondary small" href="/tracking/{{ order.shipment.awb_number }}">Track</a>{% elif order.payment and order.payment.status in ('Failed','Pending') and razorpay_available %}<button class="button primary small" onclick="retryExistingPayment({{ order.id }},'razorpay_test')">Retry Razorpay Test</button>{% endif %}</td></tr>
+        {% if order.shipment %}
+        {% set tracking = shipment_details.get(order.id) %}
+        <tr><td colspan="7">
+          <div class="order-tracking-summary">
+            <div class="tracking-card-heading"><div><p class="eyebrow">{% if order.shipment.provider == 'mock' %}Simulated Tracking / Mock Courier{% else %}Courier Tracking{% endif %}</p><h3>{{ order.shipment.courier_name }} - {{ order.shipment.tracking_status }}</h3></div><a href="/tracking/{{ order.shipment.awb_number }}">View full tracking</a></div>
+            <div class="tracking-progress"><span style="width: {{ tracking.progress }}%"></span></div>
+            <div class="tracking-details-grid">
+              <div><span>AWB</span><strong>{{ order.shipment.awb_number }}</strong></div>
+              <div><span>Estimated delivery</span><strong>{{ tracking.estimated_delivery_at.strftime('%d %b %Y') }}</strong></div>
+              <div><span>Current checkpoint</span><strong>{{ tracking.current_location }}</strong></div>
+              <div><span>Last checkpoint</span><strong>{{ tracking.last_checkpoint_at.strftime('%d %b %Y, %I:%M %p') }}</strong></div>
+              <div><span>Next checkpoint</span><strong>{{ tracking.next_checkpoint }}{% if tracking.next_checkpoint_eta %} - {{ tracking.next_checkpoint_eta.strftime('%d %b %Y, %I:%M %p') }}{% endif %}</strong></div>
+            </div>
+            <div class="timeline">
+              {% for event in order.shipment.timeline|sort(attribute='event_at') %}
+              <div class="timeline-item"><span class="timeline-dot"></span><div><strong>{{ event.status }}</strong><p>{{ event.description }}</p><small>{{ event.event_at.strftime('%d %b %Y, %I:%M %p') }}</small></div></div>
+              {% endfor %}
+            </div>
+            <small class="simulated-disclaimer">Route and vehicle details are illustrative; no live GPS or vehicle location is shown.</small>
+          </div>
+        </td></tr>
+        {% endif %}
+      {% else %}
+        <tr><td colspan="7" class="empty-state">No orders found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</section>
+{% endblock %}

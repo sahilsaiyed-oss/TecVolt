@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TechVolt{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body data-store-preview="{{ 'true' if request.session.get('store_preview') else 'false' }}">
+  {% if request.session.get("store_preview") %}
+  <div class="preview-banner"><strong>Admin Store Preview</strong> — purchasing is disabled. <a href="/admin">Return to Dashboard</a></div>
+  {% endif %}
+  {% if not request.url.path.startswith("/admin") %}
+  <header class="site-header">
+    <nav class="navbar">
+      <a class="brand" href="/" aria-label="TechVolt home"><span class="brand-mark">TV</span><span>TechVolt</span></a>
+      <button class="menu-toggle" type="button" aria-label="Toggle navigation" onclick="toggleMenu()">&#9776;</button>
+      <div class="nav-links" id="main-navigation">
+        <a href="/">Home</a>
+        <a href="/products">Products</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+        {% if request.session.get("user_id") %}
+          <a href="/account">My Account</a>
+          <a href="/account/orders">My Orders</a>
+          <form method="post" action="/logout"><button class="nav-button" type="submit">Logout</button></form>
+        {% else %}
+          <a href="/login">Login</a>
+          <a class="nav-signup" href="/login">Sign Up</a>
+        {% endif %}
+        <a class="cart-link" href="/cart">Cart <span id="nav-cart-count">{{ cart_count|default(0) }}</span></a>
+      </div>
+    </nav>
+  </header>
+  {% endif %}
+  <main>{% block content %}{% endblock %}</main>
+  {% if not request.url.path.startswith("/admin") or request.session.get("store_preview") %}
+  <footer class="footer">
+    <div class="footer-grid">
+      <div><a class="brand footer-brand" href="/"><span class="brand-mark">TV</span><span>TechVolt</span></a><p>Tech for work, play, and every day.</p><p>Explore carefully selected physical gadgets and accessories.</p></div>
+      <div><h3>Products</h3><a href="/products?category=Audio">Audio</a><a href="/products?category=Accessories">Accessories</a><a href="/products?category=Wearables">Wearables</a></div>
+      <div><h3>Company</h3><a href="/about">About</a><a href="/contact">Contact</a><a href="/tracking">Track Order</a></div>
+      <div><h3>Support</h3><a href="/contact">Contact TechVolt</a><a href="/tracking">Track Order</a><a href="/terms">Terms &amp; Conditions</a><a href="/privacy">Privacy Policy</a></div>
+    </div>
+    <div class="footer-bottom"><span>&copy; 2026 TechVolt. Demo platform.</span></div>
+  </footer>
+  {% endif %}
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Login or Sign Up | TechVolt{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <div class="auth-card" id="auth-card">
+    <p class="eyebrow">TechVolt account</p>
+    <h1>Welcome to TechVolt</h1>
+    <p class="auth-intro">Sign in or create an account to manage orders and checkout.</p>
+    <div class="auth-tabs" role="tablist" aria-label="Account access">
+      <button type="button" class="active" data-auth-tab="login" role="tab" aria-selected="true">Login</button>
+      <button type="button" data-auth-tab="signup" role="tab" aria-selected="false">Sign Up</button>
+    </div>
+    <p id="auth-message" class="message" role="status" aria-live="polite"></p>
+
+    <form id="password-login-form" class="auth-form" data-auth-panel="login">
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <div class="auth-inline"><button type="button" class="text-button" id="forgot-password-link">Forgot Password?</button><button type="button" class="text-button" id="otp-login-link">Login with email OTP</button></div>
+      <button class="button primary full" type="submit">Login</button>
+    </form>
+
+    <form id="otp-login-form" class="auth-form" data-auth-panel="otp-login" hidden>
+      <h2>Login with email OTP</h2>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <button class="button primary full" type="submit">Send Login Code</button>
+      <button type="button" class="text-button" data-auth-back="login">Back to Login</button>
+    </form>
+
+    <form id="signup-form" class="auth-form" data-auth-panel="signup" hidden>
+      <label>Name<input name="full_name" autocomplete="name" required minlength="2"></label>
+      <label>Email<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="button primary full" type="submit">Create Account</button>
+    </form>
+
+    <form id="otp-verify-form" class="auth-form" data-auth-panel="otp-verify" hidden>
+      <h2 id="otp-verify-heading">Verify your email</h2>
+      <p class="auth-step-copy" id="otp-verify-instruction">Enter the 6-digit code sent to <strong id="otp-email-label"></strong>.</p>
+      <input id="otp-email" type="hidden">
+      <label>Email verification code<input id="otp-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></label>
+      <button class="button primary full" type="submit">Verify &amp; Continue</button>
+      <button type="button" class="text-button resend-button" id="otp-resend-button">Resend code</button>
+      <button type="button" class="text-button" data-auth-back="login">Back to Login</button>
+    </form>
+
+    <form id="forgot-request-form" class="auth-form" data-auth-panel="forgot" hidden>
+      <h2>Reset your password</h2>
+      <p class="auth-step-copy">Enter the email address on your TechVolt account.</p>
+      <label>Registered email<input name="email" type="email" autocomplete="email" required></label>
+      <button class="button primary full" type="submit">Send Reset Code</button>
+      <button type="button" class="text-button" data-auth-back="login">Back to Login</button>
+    </form>
+
+    <form id="forgot-reset-form" class="auth-form" data-auth-panel="forgot-reset" hidden>
+      <h2>Choose a new password</h2>
+      <input name="email" type="hidden">
+      <label>Reset code<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required></label>
+      <label>New password<input name="new_password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Confirm password<input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="button primary full" type="submit">Reset Password</button>
+      <button type="button" class="text-button resend-button" id="forgot-resend-button">Resend reset code</button>
+      <button type="button" class="text-button" data-auth-back="login">Back to Login</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
